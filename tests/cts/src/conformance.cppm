@@ -146,6 +146,8 @@ Report check(H& harness) {
     if (has(Part::plane)) {
         taken_back("4.6 [DESK-PLANE] a window to a workspace", {{"op", "desktop.move"}, {"window", one["window"]}, {"workspace", one.value("workspace", 1) == 3 ? 4 : 3}}, [&] { return t.window("One")["workspace"]; });
         taken_back("4.6 [DESK-PLANE] the plane shown", {{"op", "desktop.overview"}}, [&] { return t.state()["view"]; });
+        (void)t.ask({{"op", "desktop.workspace"}, {"workspace", one.value("workspace", 1)}, {"rule", "tile"}});
+        taken_back("4.1 [DESK-PLACE] where its workspace arranges it", {{"op", "desktop.place"}, {"window", one["window"]}, {"at", t.window("Two")["at"]}}, [&] { return t.window("One")["at"]; });
         (void)t.ask({{"op", "desktop.workspace"}, {"workspace", one.value("workspace", 1)}, {"rule", "stack"}});
     }
     taken_back("4.1 [DESK-PLACE]", {{"op", "desktop.place"}, {"window", one["window"]}, {"at", {60, 80, 420, 300}}}, [&] { return t.window("One")["at"]; });
