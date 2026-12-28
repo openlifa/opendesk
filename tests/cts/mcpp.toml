@@ -2,7 +2,7 @@
 [package]
 namespace   = "openlifa"
 name        = "opendesk-conformance"
-version     = "0.1.0"
+version     = "0.1.1"
 description = "The checks an implementation of opendesk runs against itself"
 license     = "Apache-2.0"
 authors     = ["OpenLifa"]

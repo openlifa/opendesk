@@ -82,8 +82,10 @@ a window and of `front`, `reason` of `look_at`, `program` of what a program answ
 
 ## 4. What is done with windows
 
-4.1 `desktop.focus`: the window is typed to, and seen. `desktop.place`: its place and size; refused where its workspace arranges
-it. `desktop.stand`: how it stands, by the words of `as`. Each is taken back by its `undo`. [DESK-FOCUS] [DESK-PLACE] [DESK-STAND]
+4.1 `desktop.focus`: the window is typed to, and seen. `desktop.place`: its place and size. Where its workspace arranges its windows,
+the window takes the place there nearest to the one asked for, as when a hand puts it there, and its size is the arrangement's; the
+answer has the place it took. `desktop.stand`: how it stands, by the words of `as`. Each is taken back by its `undo`. [DESK-FOCUS]
+[DESK-PLACE] [DESK-STAND]
 
 4.2 `desktop.close` asks the window's program to close it, as a person's press does; the program may answer that it stays.
 `desktop.dismiss` lets a program go that does not answer. Neither is taken back, so each asks first (openas §3.2). [DESK-CLOSE]
