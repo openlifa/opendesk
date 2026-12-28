@@ -1,0 +1,19 @@
+# opendesk's conformance suite: what a desktop is held to, clause by clause of ../../SPEC.md, by requests alone.
+[package]
+namespace   = "openlifa"
+name        = "opendesk-conformance"
+version     = "0.1.0"
+description = "The checks an implementation of opendesk runs against itself"
+license     = "Apache-2.0"
+authors     = ["OpenLifa"]
+repo        = "https://github.com/openlifa/opendesk"
+
+[targets.opendesk-conformance]
+kind = "lib"
+
+[dependencies]
+openlifa.opendesk = { path = "../.." }
+nlohmann.json     = "3.12.0"
+
+[build]
+sources = ["src/*.cppm"]

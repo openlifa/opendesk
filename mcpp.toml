@@ -1,0 +1,22 @@
+# opendesk -- a desktop as whoever works at it finds it: its facts, what is done with it, how one points something out to another.
+# The specification is SPEC.md; this package has its operations as data. Implementations hold themselves to tests/cts.
+[workspace]
+members = ["tests/cts"]
+
+[package]
+namespace   = "openlifa"
+name        = "opendesk"
+version     = "0.1.0"
+description = "opendesk: a desktop as people and agents find it -- the specification and its operations"
+license     = "Apache-2.0"
+authors     = ["OpenLifa"]
+repo        = "https://github.com/openlifa/opendesk"
+
+[targets.opendesk]
+kind = "lib"
+
+[test]
+discover = ["tests/*.cpp"]
+
+[dev-dependencies]
+mcpplibs.mtest = "0.11.7"
