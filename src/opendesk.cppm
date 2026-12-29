@@ -6,11 +6,11 @@ import std;
 
 export namespace opendesk {
 
-inline constexpr std::string_view interface_name = "opendesk.desktop@0.1";
-inline constexpr std::string_view interface_of_the_interface = "opendesk.interface@0.1";
+inline constexpr std::string_view interface_name = "opendesk.desktop@0.2";
+inline constexpr std::string_view interface_of_the_interface = "opendesk.interface@0.2";
 
-enum class Part : std::uint8_t { state, point, past, plane, reader };
-inline constexpr std::array<std::string_view, 5> part_names{"state", "point", "past", "plane", "reader"};
+enum class Part : std::uint8_t { state, point, past, plane, screens, reader };
+inline constexpr std::array<std::string_view, 6> part_names{"state", "point", "past", "plane", "screens", "reader"};
 constexpr std::string_view name(Part part) { return part_names[static_cast<std::size_t>(part)]; }
 
 struct Operation {
@@ -33,6 +33,7 @@ inline constexpr std::array operations = std::to_array<Operation>({
     {"desktop.show", Part::plane, "reversible"},
     {"desktop.workspace", Part::plane, "reversible"},
     {"desktop.overview", Part::plane, "reversible"},
+    {"desktop.screen", Part::screens, "reversible"},
     {"desktop.request", Part::reader, "read"},
     {"desktop.pointed", Part::point, "read"},
     {"desktop.ask", Part::point, "read"},

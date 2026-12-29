@@ -6,7 +6,7 @@ members = ["tests/cts"]
 [package]
 namespace   = "openlifa"
 name        = "opendesk"
-version     = "0.1.1"
+version     = "0.2.0"
 description = "opendesk: a desktop as people and agents find it -- the specification and its operations"
 license     = "Apache-2.0"
 authors     = ["OpenLifa"]

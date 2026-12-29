@@ -1,4 +1,4 @@
-# opendesk Specification, version 0.1 (draft)
+# opendesk Specification, version 0.2 (draft)
 
 A desktop as whoever works at it finds it: what is on it, what can be done with it, and how a person and an agent show each
 other what they mean.
@@ -23,7 +23,7 @@ operation of this specification or of its own. An agent does everything at a des
 
 ## 2. The conversation
 
-2.1 A desktop is one subject, `desktop`, of the interface `opendesk.desktop@0.1`. A request and its answers are lines of JSON in
+2.1 A desktop is one subject, `desktop`, of the interface `opendesk.desktop@0.2`. A request and its answers are lines of JSON in
 openas's envelope, over a connection of the system's own: a local endpoint, or a call on openbus. [DESK-REACHED]
 
 2.2 `describe` answers what the subject is and every operation with its effect, its parameters and an example. An operation of
@@ -39,6 +39,7 @@ operations `describe` names. [DESK-PARTS]
 | `point` | a person shown something, asked something, and what they point at (§5) |
 | `past` | what was done, and the desktop as it was (§6) |
 | `plane` | workspaces and the plane they lie upon (§4.6) |
+| `screens` | several screens beside one another (§4.8) |
 | `reader` | a program asked in its own words (§4.7) |
 
 2.4 Who asks is known by the connection, and never by what a request says. Before an operation runs it is decided by openas for
@@ -54,16 +55,18 @@ the one who asks. [DESK-DECIDED]
 | Member | |
 |---|---|
 | `version` | a number that is another whenever anything here is |
-| `screen` | [width, height], logical pixels |
+| `screen` | [width, height] of the first screen, logical pixels |
+| `screens` | each {`screen`, `name`, `at`, `density`, `refresh`}, the first first; `workspace` where it shows one of its own (§4.8) |
 | `front` | {`window`, `title`, `program`}: what is typed to; `window` 0 where nothing is |
 | `windows` | each {`window`, `title`, `program`, `run`, `workspace`, `at`, `as`, `shown`, `focused`}, and `upon`, the dialogs and menus that lie upon it |
 | `programs` | each {`run`, `name`, `actor`, `confined`}, and `speaks` where it can be read |
+| `participants` | agents that have a pointer here (§4.3), each {`who`, `at`, `window`, `does`, `steps`}: where it is, in which window, the step it does now or null, how many it has done |
 | `stopped`, `waiting` | whether agents are stopped (§5.5), how many questions wait |
 | `look_at` | what the person is asked to look at (§5.2) |
 | `log`, `remarks` | another number whenever something was put on record, or somebody remarked something |
 
-A window's number and a run's are not used again while the desktop runs. `at` is [x, y, width, height] of the screen, a title with
-it. `as` is `placed`, `maximized`, `fullscreen` or `put_away`.
+A window's number and a run's are not used again while the desktop runs. `at` is [x, y, width, height] in logical pixels from the
+top left of the first screen, a title with it; a screen that lies to its left or above it has places below 0. `as` is `placed`, `maximized`, `fullscreen` or `put_away`.
 
 3.2 `desktop.state` with `since`, a version, answers `same` and nothing more where nothing is other. [DESK-SINCE]
 
@@ -72,7 +75,10 @@ it. `as` is `placed`, `maximized`, `fullscreen` or `put_away`.
 
 3.4 `desktop.find` answers the windows whose title or program has the words asked for, the best first. [DESK-FIND]
 
-3.5 `desktop.picture` answers what a person sees, of the whole, a window or a rectangle, as a PNG. [DESK-PICTURE]
+3.5 `desktop.picture` answers what a person sees, of a screen or a rectangle, as a PNG. With `window` it is that window alone with
+what lies upon it, and nothing of what lies before it: whoever works in a window sees it, and no other. The answer has `scale`, the
+picture's pixels for a logical one, and with `window` `from`: a pixel divided by `scale`, and `from` added, is a place of
+`desktop.input` in that window. [DESK-PICTURE]
 
 3.6 Numbers and names are untrusted: an operation upon a window that is not there answers `not-found` with a request that says
 which are. [DESK-MISSING]
@@ -90,8 +96,19 @@ answer has the place it took. `desktop.stand`: how it stands, by the words of `a
 4.2 `desktop.close` asks the window's program to close it, as a person's press does; the program may answer that it stays.
 `desktop.dismiss` lets a program go that does not answer. Neither is taken back, so each asks first (openas §3.2). [DESK-CLOSE]
 
-4.3 `desktop.input` does what a person's hand does: moves, presses, keys, text. Its effect is `external`, because what a program
-makes of it is not known here. It is for a program that has no operations of its own.
+4.3 `desktop.input` works in a window with a pointer and a keyboard of the asker's own. It is for a program that has no operations
+of its own; its effect is `external`, because what a program makes of it is not known here.
+
+- Its `does` are steps, all of them read before any is done, carried out in order and with nothing of another's between: `point`
+  [x, y], `press` a button `times`, `drag` [x, y] from where the pointer is, `scroll` [right, down], `key` a chord, `text`. Places
+  are logical pixels of what the window draws; without `window`, of the screens.
+- The person's pointer, what they type to and what they copied are not touched, and the window need not be before others. What an
+  agent copies is its own to paste. [DESK-INPUT]
+- One program knows one pointer. What several ask of one is done one after another. While the person is at work in it, it is
+  refused with `held_by` "person" and `retry_after`, seconds; where they come to it meanwhile it ends there, what was held is let
+  go, and the answer says how many `steps` were done.
+- Text goes where the asker pressed. Where another has used the program since, text without a place is refused.
+- What a program opens in answer to it does not take from the person what they type to.
 
 4.4 What a person does by hand and what is asked are the same operation with the same consequence.
 
@@ -104,6 +121,12 @@ screen, `desktop.workspace` changes its name and rule, `desktop.overview` shows 
 4.7 `reader`: `desktop.request` passes a request to a window's program in the protocol it `speaks`, and answers with the program's
 records as they are. The program is told who asks and the most they may do (opensal §13); it decides, and what it refuses it says.
 A request that says who asks is refused. [DESK-READER]
+
+4.8 `screens`: the first screen has the desktop's interface; the others lie beside it, and each shows a workspace of its own at its
+own density and pace. `desktop.show` with `screen` has a workspace come up on that one; where another shows it, the two change
+places. `desktop.screen` says where one lies, `at` its top left, or that it is the `first`. Screens touch and do not overlap: it may
+lie elsewhere than it was asked to, and the state has where. A screen that is gone takes no window with it: its workspace stays as
+it was, and comes up there when it is back. [DESK-SCREENS]
 
 ## 5. Pointing
 
@@ -135,7 +158,7 @@ window it was about. What was refused is there as well. [DESK-LOG]
 ## 7. The interface
 
 7.1 A desktop's interface MAY be a program like any other, let in as one. It has a second subject, `interface`
-(`opendesk.interface@0.1`), at the one place it asks; no other sees it. [DESK-INTERFACE]
+(`opendesk.interface@0.2`), at the one place it asks; no other sees it. [DESK-INTERFACE]
 
 7.2 It draws a layer beneath the windows and one above; the windows' pictures are the desktop's to put there. `interface.present`
 says where windows are drawn while they are on their way, `interface.room` what of the screen is kept for it, `interface.type` that
@@ -153,6 +176,7 @@ The effects are openas's.
 | `state` | `desktop.focus`, `desktop.place`, `desktop.stand` | reversible |
 | `state` | `desktop.close`, `desktop.dismiss` | irreversible |
 | `state` | `desktop.input` | external |
+| `screens` | `desktop.screen` | reversible |
 | `plane` | `desktop.move`, `desktop.show`, `desktop.workspace`, `desktop.overview` | reversible |
 | `reader` | `desktop.request` | read; what the program does is decided by the program |
 | `point` | `desktop.pointed`, `desktop.ask` | read |
@@ -169,5 +193,4 @@ each. A part that is not there is *not supported*, which is not a pass.
 ## 10. What this version does not settle
 
 - What a desktop does for a program beside its windows: choosing files, notifications, the tray, opening an address (`service`).
-- Several screens.
 - What a program outside the desktop's system may ask of it.
