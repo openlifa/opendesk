@@ -108,7 +108,7 @@ Report check(H& harness) {
 
     // §3
     const auto state = t.state();
-    for (const auto* const member : {"version", "screen", "front", "windows", "programs", "log", "remarks"}) t.hold(state.contains(member), std::format("3.1 [DESK-STATE] the state has `{}`", member));
+    for (const auto* const member : {"version", "screen", "screens", "front", "windows", "programs", "participants", "log", "remarks"}) t.hold(state.contains(member), std::format("3.1 [DESK-STATE] the state has `{}`", member));
     const auto one = t.window("One"), two = t.window("Two");
     if (!t.hold(one.is_object() && two.is_object(), "3.1 [DESK-STATE] every window is there")) return report;
     for (const auto* const member : {"window", "title", "program", "run", "at", "as", "shown", "focused"}) t.hold(one.contains(member), std::format("3.1 [DESK-STATE] a window has `{}`", member));
@@ -127,6 +127,8 @@ Report check(H& harness) {
         t.hold(!found.empty() && found[0].value("title", "") == "Two", "3.4 [DESK-FIND] the best is the first");
         const auto picture = t.ask({{"op", "desktop.picture"}}).data;
         t.hold(picture.value("mime", "") == "image/png" && picture.value("base64", "").starts_with("iVBORw0KGgo"), "3.5 [DESK-PICTURE] a PNG");
+        const auto alone = t.ask({{"op", "desktop.picture"}, {"window", one["window"]}}).data;
+        t.hold(alone.value("mime", "") == "image/png" && alone.contains("scale") && alone.contains("from") && alone["from"].size() == 2, "3.5 [DESK-PICTURE] a window alone, and whose places its pixels are");
         const auto missing = t.ask({{"op", "desktop.focus"}, {"window", 999999}});
         t.hold(missing.error == "not-found" && missing.next.is_array() && !missing.next.empty(), "3.6 [DESK-MISSING] one that is not there, and which are");
     }
@@ -143,6 +145,19 @@ Report check(H& harness) {
     const auto        front = [&] { return t.state()["front"].value("title", "") == "One" ? Json("One") : Json("another"); };
     const auto        first = front() == "One" ? two["window"] : one["window"];
     taken_back("4.1 [DESK-FOCUS]", {{"op", "desktop.focus"}, {"window", first}}, front);
+    {
+        // In the window that is not in front, which stays so.
+        const Json was = t.state()["front"];
+        const auto behind = was.value("window", 0) == one["window"] ? two["window"] : one["window"];
+        const auto none = t.ask({{"op", "desktop.input"}, {"window", behind}, {"does", {{{"point", {20, 20}}}, {{"jump", 1}}}}, {"answer", "yes"}});
+        t.hold(none.error == "invalid-argument" && t.state().value("participants", Json::array()).empty(), "4.3 [DESK-INPUT] every step is read before any is done");
+        const auto done = t.ask({{"op", "desktop.input"}, {"window", behind}, {"does", {{{"point", {20, 20}}}, {{"press", "left"}}, {{"drag", {60, 40}}}, {{"scroll", {0, 1}}}}}, {"answer", "yes"}});
+        const auto now = t.state();
+        t.hold(done.done() && done.data.value("steps", 0) == 4, "4.3 [DESK-INPUT] all of it is done");
+        t.hold(now["front"] == was, "4.3 [DESK-INPUT] what the person types to is as it was");
+        const auto all = now.value("participants", Json::array());
+        t.hold(all.size() == 1 && all[0].value("window", 0) == behind && all[0]["at"].size() == 2 && all[0]["does"].is_null(), "4.3 [DESK-INPUT] a pointer of the asker's own is in that window");
+    }
     if (has(Part::plane)) {
         taken_back("4.6 [DESK-PLANE] a window to a workspace", {{"op", "desktop.move"}, {"window", one["window"]}, {"workspace", one.value("workspace", 1) == 3 ? 4 : 3}}, [&] { return t.window("One")["workspace"]; });
         taken_back("4.6 [DESK-PLANE] the plane shown", {{"op", "desktop.overview"}}, [&] { return t.state()["view"]; });
@@ -152,6 +167,12 @@ Report check(H& harness) {
     }
     taken_back("4.1 [DESK-PLACE]", {{"op", "desktop.place"}, {"window", one["window"]}, {"at", {60, 80, 420, 300}}}, [&] { return t.window("One")["at"]; });
     taken_back("4.1 [DESK-STAND]", {{"op", "desktop.stand"}, {"window", one["window"]}, {"as", "maximized"}}, [&] { return t.window("One")["as"]; });
+    if (has(Part::screens)) {
+        const auto all = t.state()["screens"];
+        t.hold(!all.empty() && all[0].contains("screen") && all[0]["at"].size() == 4 && all[0].contains("density"), "4.8 [DESK-SCREENS] each says where it lies, and its density");
+        t.hold(t.ask({{"op", "desktop.show"}, {"workspace", 1}, {"screen", 999999}}).error == "invalid-argument", "4.8 [DESK-SCREENS] one that is not there");
+        if (all.size() > 1) taken_back("4.8 [DESK-SCREENS] where one lies", {{"op", "desktop.screen"}, {"screen", all[1]["screen"]}, {"at", {-all[1]["at"][2].template get<double>(), 0}}}, [&] { return t.state()["screens"][1]["at"]; });
+    }
     if (has(Part::reader)) {
         const auto refused = t.ask({{"op", "desktop.request"}, {"window", one["window"]}, {"says", {{"op", "describe"}, {"actor", "person"}}}});
         t.hold(refused.error == "invalid-argument" || refused.error == "refused", "4.7 [DESK-READER] nobody says who asks");
@@ -199,7 +220,8 @@ Report check(H& harness) {
         t.hold(t.ask({{"op", "desktop.past"}, {"version", 0}}).error == "not-found", "6.2 [DESK-PAST] a moment that is not kept");
     }
 
-    // Last: what is not taken back.
+    // Last: what the person is asked about, which stands before them until they have answered; and what is not taken back.
+    t.hold(t.ask({{"op", "desktop.input"}, {"window", one["window"]}, {"does", {{{"point", {20, 20}}}}}}, Who::agent).exit != 0, "4.3 [DESK-INPUT] an agent is asked about first");
     const auto asks_first = [&](std::string_view clause, Json request) {
         t.hold(t.ask(request).exit == 2, std::format("{} it asks first", clause));
         request["answer"] = "yes";
